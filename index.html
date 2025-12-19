@@ -1,0 +1,271 @@
+{% extends 'triagem/base.html' %}
+
+{% block title %}Lista de Pacientes - Sistema de Triagem{% endblock %}
+
+{% block content %}
+<h2 style="color: #667eea; margin-bottom: 20px;">📋 Fila de Atendimento</h2>
+
+{% if pacientes %}
+<div style="margin-bottom: 20px;">
+    <form method="post" action="{% url 'atender' %}" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success">✅ Atender Próximo Paciente</button>
+    </form>
+    <!-- Changed to link to dedicated tree page instead of toggle -->
+    <a href="{% url 'pagina_arvore' %}" class="btn" style="background: #8b5cf6; margin-left: 10px; display: inline-block; text-decoration: none;">
+        🌲 Visualizar Árvore AVL
+    </a>
+    <p style="display: inline; margin-left: 15px; color: #666;">
+        Total de pacientes aguardando: <strong>{{ pacientes|length }}</strong>
+    </p>
+</div>
+
+<!-- Added tree visualization container -->
+<div id="arvore-container" style="display: none; margin-bottom: 30px; background: #f8f9fa; padding: 30px; border-radius: 12px; border: 2px solid #667eea;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="color: #667eea; margin: 0;">🌲 Estrutura da Árvore AVL</h3>
+        <button onclick="toggleArvoreVisualizacao()" class="btn" style="background: #dc2626;">
+            ✖️ Fechar
+        </button>
+    </div>
+    <div id="arvore-svg-container" style="overflow-x: auto; overflow-y: auto; max-height: 600px;">
+        <svg id="arvore-svg" style="width: 100%; min-height: 400px;"></svg>
+    </div>
+    <div style="margin-top: 15px; padding: 15px; background: white; border-radius: 8px;">
+        <p style="margin: 0; color: #666; font-size: 14px;">
+            <strong>Legenda:</strong> 
+            <span style="color: #dc2626; font-weight: bold;">●</span> Prioridade 5 (Emergência) |
+            <span style="color: #f97316; font-weight: bold;">●</span> Prioridade 4 (Muito urgente) |
+            <span style="color: #eab308; font-weight: bold;">●</span> Prioridade 3 (Urgente) |
+            <span style="color: #3b82f6; font-weight: bold;">●</span> Prioridade 2 (Pouco urgente) |
+            <span style="color: #94a3b8; font-weight: bold;">●</span> Prioridade 1 (Não urgente)
+        </p>
+    </div>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Idade</th>
+            <th>Prioridade</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for paciente in pacientes %}
+        <tr>
+            <td><strong>#{{ paciente.id }}</strong></td>
+            <td>{{ paciente.nome }}</td>
+            <td>{{ paciente.idade }} anos</td>
+            <td>
+                <span class="prioridade-badge prioridade-{{ paciente.prioridade }}">
+                    Prioridade {{ paciente.prioridade }}
+                </span>
+            </td>
+            <td>
+                <form method="post" action="{% url 'remover' paciente.id %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger" 
+                            onclick="return confirm('Deseja remover {{ paciente.nome }}?')">
+                        🗑️ Remover
+                    </button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+    <h3 style="color: #667eea; margin-bottom: 10px;">ℹ️ Sobre as Prioridades</h3>
+    <ul style="list-style: none; padding-left: 0;">
+        <li style="margin-bottom: 8px;"><span class="prioridade-badge prioridade-5">5</span> - Emergência (risco de morte)</li>
+        <li style="margin-bottom: 8px;"><span class="prioridade-badge prioridade-4">4</span> - Muito urgente</li>
+        <li style="margin-bottom: 8px;"><span class="prioridade-badge prioridade-3">3</span> - Urgente</li>
+        <li style="margin-bottom: 8px;"><span class="prioridade-badge prioridade-2">2</span> - Pouco urgente</li>
+        <li style="margin-bottom: 8px;"><span class="prioridade-badge prioridade-1">1</span> - Não urgente</li>
+    </ul>
+</div>
+
+{% else %}
+<div class="empty-state">
+    <h3>Nenhum paciente na fila</h3>
+    <p>A fila de atendimento está vazia no momento.</p>
+    <a href="{% url 'inserir' %}" class="btn" style="margin-top: 20px;">➕ Cadastrar Primeiro Paciente</a>
+    <form method="post" action="{% url 'gerar_exemplo' %}" style="display: inline; margin-left: 10px;">
+        {% csrf_token %}
+        <button type="submit" class="btn" style="background: #10b981; margin-top: 20px;" 
+                onclick="return confirm('Isso vai gerar 100 pacientes de exemplo. Confirmar?')">
+            🎲 Gerar 100 Pacientes de Exemplo
+        </button>
+    </form>
+</div>
+{% endif %}
+
+{% if pacientes %}
+<div style="margin-top: 20px;">
+    <form method="post" action="{% url 'gerar_exemplo' %}" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn" style="background: #10b981;" 
+                onclick="return confirm('Isso vai adicionar mais 100 pacientes de exemplo. Confirmar?')">
+            🎲 Adicionar 100 Pacientes de Exemplo
+        </button>
+    </form>
+</div>
+{% endif %}
+
+<!-- Added JavaScript for AVL tree visualization -->
+<script>
+function toggleArvoreVisualizacao() {
+    const container = document.getElementById('arvore-container');
+    if (container.style.display === 'none') {
+        container.style.display = 'block';
+        carregarArvore();
+    } else {
+        container.style.display = 'none';
+    }
+}
+
+function carregarArvore() {
+    fetch('/api/arvore/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.arvore) {
+                desenharArvore(data.arvore);
+            } else {
+                document.getElementById('arvore-svg-container').innerHTML = 
+                    '<p style="text-align: center; padding: 40px; color: #999;">Árvore vazia</p>';
+            }
+        })
+        .catch(error => {
+            console.error('[v0] Erro ao carregar árvore:', error);
+            document.getElementById('arvore-svg-container').innerHTML = 
+                '<p style="text-align: center; padding: 40px; color: #dc2626;">Erro ao carregar árvore</p>';
+        });
+}
+
+function desenharArvore(raiz) {
+    if (!raiz) return;
+    
+    const svg = document.getElementById('arvore-svg');
+    const largura = 1200;
+    const alturaNo = 80;
+    
+    // Calcula altura da árvore
+    function calcularAltura(no) {
+        if (!no) return 0;
+        return 1 + Math.max(calcularAltura(no.esquerda), calcularAltura(no.direita));
+    }
+    
+    const alturaArvore = calcularAltura(raiz);
+    const altura = alturaArvore * alturaNo + 100;
+    
+    svg.setAttribute('height', altura);
+    svg.innerHTML = '';
+    
+    // Cores por prioridade
+    const cores = {
+        5: '#dc2626',
+        4: '#f97316',
+        3: '#eab308',
+        2: '#3b82f6',
+        1: '#94a3b8'
+    };
+    
+    function desenharNo(no, x, y, espacamento, nivel) {
+        if (!no) return;
+        
+        const raio = 25;
+        const cor = cores[no.prioridade] || '#667eea';
+        
+        // Desenha linha para filho esquerdo
+        if (no.esquerda) {
+            const xEsq = x - espacamento;
+            const yEsq = y + alturaNo;
+            const linha = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            linha.setAttribute('x1', x);
+            linha.setAttribute('y1', y + raio);
+            linha.setAttribute('x2', xEsq);
+            linha.setAttribute('y2', yEsq - raio);
+            linha.setAttribute('stroke', '#cbd5e1');
+            linha.setAttribute('stroke-width', '2');
+            svg.appendChild(linha);
+            desenharNo(no.esquerda, xEsq, yEsq, espacamento / 2, nivel + 1);
+        }
+        
+        // Desenha linha para filho direito
+        if (no.direita) {
+            const xDir = x + espacamento;
+            const yDir = y + alturaNo;
+            const linha = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            linha.setAttribute('x1', x);
+            linha.setAttribute('y1', y + raio);
+            linha.setAttribute('x2', xDir);
+            linha.setAttribute('y2', yDir - raio);
+            linha.setAttribute('stroke', '#cbd5e1');
+            linha.setAttribute('stroke-width', '2');
+            svg.appendChild(linha);
+            desenharNo(no.direita, xDir, yDir, espacamento / 2, nivel + 1);
+        }
+        
+        // Desenha círculo do nó
+        const circulo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circulo.setAttribute('cx', x);
+        circulo.setAttribute('cy', y);
+        circulo.setAttribute('r', raio);
+        circulo.setAttribute('fill', cor);
+        circulo.setAttribute('stroke', '#1e293b');
+        circulo.setAttribute('stroke-width', '2');
+        svg.appendChild(circulo);
+        
+        // ID do paciente (linha 1)
+        const textoId = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoId.setAttribute('x', x);
+        textoId.setAttribute('y', y - 2);
+        textoId.setAttribute('text-anchor', 'middle');
+        textoId.setAttribute('fill', 'white');
+        textoId.setAttribute('font-size', '11');
+        textoId.setAttribute('font-weight', 'bold');
+        textoId.textContent = `#${no.id}`;
+        svg.appendChild(textoId);
+        
+        // Prioridade (linha 2)
+        const textoPrior = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoPrior.setAttribute('x', x);
+        textoPrior.setAttribute('y', y + 10);
+        textoPrior.setAttribute('text-anchor', 'middle');
+        textoPrior.setAttribute('fill', 'white');
+        textoPrior.setAttribute('font-size', '10');
+        textoPrior.textContent = `P${no.prioridade}`;
+        svg.appendChild(textoPrior);
+        
+        // Nome (abaixo do nó)
+        const textoNome = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoNome.setAttribute('x', x);
+        textoNome.setAttribute('y', y + raio + 15);
+        textoNome.setAttribute('text-anchor', 'middle');
+        textoNome.setAttribute('fill', '#1e293b');
+        textoNome.setAttribute('font-size', '9');
+        const nomeAbrev = no.nome.length > 15 ? no.nome.substring(0, 15) + '...' : no.nome;
+        textoNome.textContent = nomeAbrev;
+        svg.appendChild(textoNome);
+        
+        // Altura AVL (acima do nó)
+        const textoAltura = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoAltura.setAttribute('x', x);
+        textoAltura.setAttribute('y', y - raio - 5);
+        textoAltura.setAttribute('text-anchor', 'middle');
+        textoAltura.setAttribute('fill', '#64748b');
+        textoAltura.setAttribute('font-size', '9');
+        textoAltura.textContent = `h:${no.altura}`;
+        svg.appendChild(textoAltura);
+    }
+    
+    // Começa a desenhar da raiz
+    const espacamentoInicial = largura / 4;
+    desenharNo(raiz, largura / 2, 50, espacamentoInicial, 0);
+}
+</script>
+{% endblock %}

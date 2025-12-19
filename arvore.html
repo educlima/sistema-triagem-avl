@@ -1,0 +1,400 @@
+{% extends 'triagem/base.html' %}
+
+{% block title %}Árvore AVL - Sistema de Triagem{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px;">
+    <a href="{% url 'index' %}" class="btn" style="background: #64748b;">← Voltar para Fila</a>
+</div>
+
+<h2 style="color: #667eea; margin-bottom: 20px;">🌲 Visualização da Árvore AVL</h2>
+
+<!-- Added tabs for different tree views -->
+<div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+    <button onclick="mostrarAba('visual')" id="tab-visual" class="tab-btn active" style="padding: 10px 20px; border: 2px solid #667eea; background: #667eea; color: white; border-radius: 8px; cursor: pointer; font-weight: bold;">
+        📊 Visualização Gráfica
+    </button>
+    <button onclick="mostrarAba('pre-ordem')" id="tab-pre-ordem" class="tab-btn" style="padding: 10px 20px; border: 2px solid #667eea; background: white; color: #667eea; border-radius: 8px; cursor: pointer; font-weight: bold;">
+        📋 Pré-ordem
+    </button>
+    <button onclick="mostrarAba('em-ordem')" id="tab-em-ordem" class="tab-btn" style="padding: 10px 20px; border: 2px solid #667eea; background: white; color: #667eea; border-radius: 8px; cursor: pointer; font-weight: bold;">
+        📋 Em-ordem
+    </button>
+    <button onclick="mostrarAba('pos-ordem')" id="tab-pos-ordem" class="tab-btn" style="padding: 10px 20px; border: 2px solid #667eea; background: white; color: #667eea; border-radius: 8px; cursor: pointer; font-weight: bold;">
+        📋 Pós-ordem
+    </button>
+</div>
+
+<!-- Visual Tree Tab -->
+<div id="aba-visual" class="aba-conteudo">
+    <div style="background: #f8f9fa; padding: 30px; border-radius: 12px; border: 2px solid #667eea; margin-bottom: 20px;">
+        <div style="margin-bottom: 20px;">
+            <p style="margin: 0; color: #666; font-size: 14px;">
+                <strong>Total de pacientes na árvore:</strong> <span style="color: #667eea; font-weight: bold;">{{ total_pacientes }}</span>
+            </p>
+        </div>
+        
+        {% if tem_pacientes %}
+        <div id="arvore-svg-container" style="overflow-x: auto; overflow-y: auto; max-height: 700px; background: white; border-radius: 8px; padding: 20px;">
+            <svg id="arvore-svg" style="width: 100%; min-height: 500px;"></svg>
+        </div>
+        
+        <div style="margin-top: 20px; padding: 15px; background: white; border-radius: 8px;">
+            <p style="margin: 0; color: #666; font-size: 14px;">
+                <strong>Legenda:</strong> 
+                <span style="color: #dc2626; font-weight: bold;">●</span> Prioridade 5 (Emergência) |
+                <span style="color: #f97316; font-weight: bold;">●</span> Prioridade 4 (Muito urgente) |
+                <span style="color: #eab308; font-weight: bold;">●</span> Prioridade 3 (Urgente) |
+                <span style="color: #3b82f6; font-weight: bold;">●</span> Prioridade 2 (Pouco urgente) |
+                <span style="color: #94a3b8; font-weight: bold;">●</span> Prioridade 1 (Não urgente)
+            </p>
+        </div>
+        {% else %}
+        <p style="text-align: center; padding: 80px; color: #999; font-size: 18px;">Árvore vazia - Nenhum paciente cadastrado</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Pre-order traversal tab -->
+<div id="aba-pre-ordem" class="aba-conteudo" style="display: none;">
+    <div style="background: #f8f9fa; padding: 30px; border-radius: 12px; border: 2px solid #667eea; margin-bottom: 20px;">
+        <h3 style="color: #667eea; margin-top: 0;">Travessia em Pré-ordem (Raiz → Esquerda → Direita)</h3>
+        <p style="color: #64748b; margin-bottom: 20px;">
+            Visita primeiro a raiz, depois a subárvore esquerda e por último a subárvore direita. 
+            Útil para copiar a estrutura da árvore.
+        </p>
+        
+        {% if pre_ordem %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for paciente in pre_ordem %}
+            <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid 
+                {% if paciente.prioridade == 5 %}#dc2626
+                {% elif paciente.prioridade == 4 %}#f97316
+                {% elif paciente.prioridade == 3 %}#eab308
+                {% elif paciente.prioridade == 2 %}#3b82f6
+                {% else %}#94a3b8{% endif %};">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="color: #1e293b;">{{ forloop.counter }}. {{ paciente.nome }}</strong>
+                        <span style="color: #64748b; margin-left: 10px;">({{ paciente.idade }} anos)</span>
+                    </div>
+                    <span style="padding: 4px 12px; background: 
+                        {% if paciente.prioridade == 5 %}#dc2626
+                        {% elif paciente.prioridade == 4 %}#f97316
+                        {% elif paciente.prioridade == 3 %}#eab308
+                        {% elif paciente.prioridade == 2 %}#3b82f6
+                        {% else %}#94a3b8{% endif %}; 
+                        color: white; border-radius: 6px; font-size: 12px; font-weight: bold;">
+                        Prioridade {{ paciente.prioridade }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="text-align: center; color: #999; padding: 40px;">Nenhum paciente na árvore</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- In-order traversal tab -->
+<div id="aba-em-ordem" class="aba-conteudo" style="display: none;">
+    <div style="background: #f8f9fa; padding: 30px; border-radius: 12px; border: 2px solid #667eea; margin-bottom: 20px;">
+        <h3 style="color: #667eea; margin-top: 0;">Travessia Em-ordem (Esquerda → Raiz → Direita)</h3>
+        <p style="color: #64748b; margin-bottom: 20px;">
+            Visita primeiro a subárvore esquerda, depois a raiz e por último a subárvore direita. 
+            Retorna os elementos em ordem crescente (na árvore de busca binária).
+        </p>
+        
+        {% if em_ordem %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for paciente in em_ordem %}
+            <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid 
+                {% if paciente.prioridade == 5 %}#dc2626
+                {% elif paciente.prioridade == 4 %}#f97316
+                {% elif paciente.prioridade == 3 %}#eab308
+                {% elif paciente.prioridade == 2 %}#3b82f6
+                {% else %}#94a3b8{% endif %};">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="color: #1e293b;">{{ forloop.counter }}. {{ paciente.nome }}</strong>
+                        <span style="color: #64748b; margin-left: 10px;">({{ paciente.idade }} anos)</span>
+                    </div>
+    <span style="padding: 4px 12px; background: 
+                        {% if paciente.prioridade == 5 %}#dc2626
+                        {% elif paciente.prioridade == 4 %}#f97316
+                        {% elif paciente.prioridade == 3 %}#eab308
+                        {% elif paciente.prioridade == 2 %}#3b82f6
+                        {% else %}#94a3b8{% endif %}; 
+                        color: white; border-radius: 6px; font-size: 12px; font-weight: bold;">
+                        Prioridade {{ paciente.prioridade }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="text-align: center; color: #999; padding: 40px;">Nenhum paciente na árvore</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Post-order traversal tab -->
+<div id="aba-pos-ordem" class="aba-conteudo" style="display: none;">
+    <div style="background: #f8f9fa; padding: 30px; border-radius: 12px; border: 2px solid #667eea; margin-bottom: 20px;">
+        <h3 style="color: #667eea; margin-top: 0;">Travessia em Pós-ordem (Esquerda → Direita → Raiz)</h3>
+        <p style="color: #64748b; margin-bottom: 20px;">
+            Visita primeiro a subárvore esquerda, depois a subárvore direita e por último a raiz. 
+            Útil para deletar a árvore ou processar folhas antes dos pais.
+        </p>
+        
+        {% if pos_ordem %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for paciente in pos_ordem %}
+            <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid 
+                {% if paciente.prioridade == 5 %}#dc2626
+                {% elif paciente.prioridade == 4 %}#f97316
+                {% elif paciente.prioridade == 3 %}#eab308
+                {% elif paciente.prioridade == 2 %}#3b82f6
+                {% else %}#94a3b8{% endif %};">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="color: #1e293b;">{{ forloop.counter }}. {{ paciente.nome }}</strong>
+                        <span style="color: #64748b; margin-left: 10px;">({{ paciente.idade }} anos)</span>
+                    </div>
+                    <span style="padding: 4px 12px; background: 
+                        {% if paciente.prioridade == 5 %}#dc2626
+                        {% elif paciente.prioridade == 4 %}#f97316
+                        {% elif paciente.prioridade == 3 %}#eab308
+                        {% elif paciente.prioridade == 2 %}#3b82f6
+                        {% else %}#94a3b8{% endif %}; 
+                        color: white; border-radius: 6px; font-size: 12px; font-weight: bold;">
+                        Prioridade {{ paciente.prioridade }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="text-align: center; color: #999; padding: 40px;">Nenhum paciente na árvore</p>
+        {% endif %}
+    </div>
+</div>
+
+<div style="background: #f0f9ff; padding: 20px; border-radius: 8px; border-left: 4px solid #3b82f6;">
+    <h3 style="color: #1e40af; margin-top: 0;">📘 Como funciona a Árvore AVL</h3>
+    <ul style="color: #475569; line-height: 1.8;">
+        <li><strong>Balanceamento automático:</strong> A árvore se auto-balanceia para manter operações eficientes (O(log n))</li>
+        <li><strong>Ordenação por prioridade:</strong> Pacientes com maior prioridade aparecem primeiro na travessia em ordem</li>
+        <li><strong>Altura do nó (h):</strong> Indica a distância máxima até as folhas, usado para balanceamento</li>
+        <li><strong>Fator de balanceamento:</strong> Diferença entre alturas das subárvores (mantido entre -1 e 1)</li>
+        <li><strong>Rotações:</strong> Operações automáticas que rebalanceiam a árvore após inserções e remoções</li>
+    </ul>
+</div>
+
+<script>
+function mostrarAba(nomeAba) {
+    // Hide all tabs
+    const abas = document.querySelectorAll('.aba-conteudo');
+    abas.forEach(aba => aba.style.display = 'none');
+    
+    // Remove active class from all buttons
+    const botoes = document.querySelectorAll('.tab-btn');
+    botoes.forEach(btn => {
+        btn.style.background = 'white';
+        btn.style.color = '#667eea';
+    });
+    
+    // Show selected tab
+    document.getElementById('aba-' + nomeAba).style.display = 'block';
+    
+    // Set active button
+    const btnAtivo = document.getElementById('tab-' + nomeAba);
+    btnAtivo.style.background = '#667eea';
+    btnAtivo.style.color = 'white';
+    
+    // Load visual tree if needed
+    if (nomeAba === 'visual' && {{ tem_pacientes|yesno:"true,false" }}) {
+        carregarArvore();
+    }
+}
+
+// Carrega árvore ao abrir a página
+document.addEventListener('DOMContentLoaded', function() {
+    {% if tem_pacientes %}
+    carregarArvore();
+    {% endif %}
+});
+
+function carregarArvore() {
+    fetch('/api/arvore/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.arvore) {
+                desenharArvore(data.arvore);
+            }
+        })
+        .catch(error => {
+            console.error('Erro ao carregar árvore:', error);
+            document.getElementById('arvore-svg-container').innerHTML = 
+                '<p style="text-align: center; padding: 80px; color: #dc2626; font-size: 18px;">Erro ao carregar árvore</p>';
+        });
+}
+
+function desenharArvore(raiz) {
+    if (!raiz) return;
+    
+    const svg = document.getElementById('arvore-svg');
+    const largura = 1400;
+    const alturaNo = 100;
+    
+    // Calcula altura da árvore
+    function calcularAltura(no) {
+        if (!no) return 0;
+        return 1 + Math.max(calcularAltura(no.esquerda), calcularAltura(no.direita));
+    }
+    
+    const alturaArvore = calcularAltura(raiz);
+    const altura = alturaArvore * alturaNo + 150;
+    
+    svg.setAttribute('height', altura);
+    svg.innerHTML = '';
+    
+    // Cores por prioridade
+    const cores = {
+        5: '#dc2626',
+        4: '#f97316',
+        3: '#eab308',
+        2: '#3b82f6',
+        1: '#94a3b8'
+    };
+    
+    function desenharNo(no, x, y, espacamento, nivel) {
+        if (!no) return;
+        
+        const raio = 30;
+        const cor = cores[no.prioridade] || '#667eea';
+        
+        // Desenha linha para filho esquerdo
+        if (no.esquerda) {
+            const xEsq = x - espacamento;
+            const yEsq = y + alturaNo;
+            const linha = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            linha.setAttribute('x1', x);
+            linha.setAttribute('y1', y + raio);
+            linha.setAttribute('x2', xEsq);
+            linha.setAttribute('y2', yEsq - raio);
+            linha.setAttribute('stroke', '#cbd5e1');
+            linha.setAttribute('stroke-width', '3');
+            svg.appendChild(linha);
+            
+            // Etiqueta "E" para esquerda
+            const textoE = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            textoE.setAttribute('x', (x + xEsq) / 2 - 10);
+            textoE.setAttribute('y', (y + yEsq) / 2);
+            textoE.setAttribute('fill', '#94a3b8');
+            textoE.setAttribute('font-size', '11');
+            textoE.setAttribute('font-weight', 'bold');
+            textoE.textContent = 'E';
+            svg.appendChild(textoE);
+            
+            desenharNo(no.esquerda, xEsq, yEsq, espacamento / 2, nivel + 1);
+        }
+        
+        // Desenha linha para filho direito
+        if (no.direita) {
+            const xDir = x + espacamento;
+            const yDir = y + alturaNo;
+            const linha = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            linha.setAttribute('x1', x);
+            linha.setAttribute('y1', y + raio);
+            linha.setAttribute('x2', xDir);
+            linha.setAttribute('y2', yDir - raio);
+            linha.setAttribute('stroke', '#cbd5e1');
+            linha.setAttribute('stroke-width', '3');
+            svg.appendChild(linha);
+            
+            // Etiqueta "D" para direita
+            const textoD = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            textoD.setAttribute('x', (x + xDir) / 2 + 10);
+            textoD.setAttribute('y', (y + yDir) / 2);
+            textoD.setAttribute('fill', '#94a3b8');
+            textoD.setAttribute('font-size', '11');
+            textoD.setAttribute('font-weight', 'bold');
+            textoD.textContent = 'D';
+            svg.appendChild(textoD);
+            
+            desenharNo(no.direita, xDir, yDir, espacamento / 2, nivel + 1);
+        }
+        
+        // Desenha círculo do nó
+        const circulo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circulo.setAttribute('cx', x);
+        circulo.setAttribute('cy', y);
+        circulo.setAttribute('r', raio);
+        circulo.setAttribute('fill', cor);
+        circulo.setAttribute('stroke', '#1e293b');
+        circulo.setAttribute('stroke-width', '3');
+        svg.appendChild(circulo);
+        
+        // ID do paciente (linha 1)
+        const textoId = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoId.setAttribute('x', x);
+        textoId.setAttribute('y', y - 3);
+        textoId.setAttribute('text-anchor', 'middle');
+        textoId.setAttribute('fill', 'white');
+        textoId.setAttribute('font-size', '13');
+        textoId.setAttribute('font-weight', 'bold');
+        textoId.textContent = `#${no.id}`;
+        svg.appendChild(textoId);
+        
+        // Prioridade (linha 2)
+        const textoPrior = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoPrior.setAttribute('x', x);
+        textoPrior.setAttribute('y', y + 11);
+        textoPrior.setAttribute('text-anchor', 'middle');
+        textoPrior.setAttribute('fill', 'white');
+        textoPrior.setAttribute('font-size', '11');
+        textoPrior.textContent = `P${no.prioridade}`;
+        svg.appendChild(textoPrior);
+        
+        // Nome (abaixo do nó)
+        const textoNome = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoNome.setAttribute('x', x);
+        textoNome.setAttribute('y', y + raio + 18);
+        textoNome.setAttribute('text-anchor', 'middle');
+        textoNome.setAttribute('fill', '#1e293b');
+        textoNome.setAttribute('font-size', '10');
+        textoNome.setAttribute('font-weight', 'bold');
+        const nomeAbrev = no.nome.length > 18 ? no.nome.substring(0, 18) + '...' : no.nome;
+        textoNome.textContent = nomeAbrev;
+        svg.appendChild(textoNome);
+        
+        // Idade (abaixo do nome)
+        const textoIdade = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoIdade.setAttribute('x', x);
+        textoIdade.setAttribute('y', y + raio + 30);
+        textoIdade.setAttribute('text-anchor', 'middle');
+        textoIdade.setAttribute('fill', '#64748b');
+        textoIdade.setAttribute('font-size', '9');
+        textoIdade.textContent = `${no.idade} anos`;
+        svg.appendChild(textoIdade);
+        
+        // Altura AVL (acima do nó)
+        const textoAltura = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textoAltura.setAttribute('x', x);
+        textoAltura.setAttribute('y', y - raio - 8);
+        textoAltura.setAttribute('text-anchor', 'middle');
+        textoAltura.setAttribute('fill', '#64748b');
+        textoAltura.setAttribute('font-size', '10');
+        textoAltura.setAttribute('font-weight', 'bold');
+        textoAltura.textContent = `h:${no.altura}`;
+        svg.appendChild(textoAltura);
+    }
+    
+    // Começa a desenhar da raiz
+    const espacamentoInicial = largura / 4;
+    desenharNo(raiz, largura / 2, 60, espacamentoInicial, 0);
+}
+</script>
+{% endblock %}
